@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="Robbiblubber.Data.SharepointTables.Samples.Driver/Robbiblubber.Data.SharepointTables.Samples.Driver.csproj" />
+  <Project Path="Robbiblubber.Data.SharepointTables.UnitTests/Robbiblubber.Data.SharepointTables.UnitTests.csproj" />
+  <Project Path="Robbiblubber.Data.SharepointTables/Robbiblubber.Data.SharepointTables.csproj" />
+</Solution>

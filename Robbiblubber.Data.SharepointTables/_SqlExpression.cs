@@ -1,0 +1,347 @@
+﻿namespace Robbiblubber.Data.SharepointTables;
+
+
+
+/// <summary>This class is the base class of expressions in a statement.</summary>
+internal abstract class _SqlExpression
+{
+	//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+	// constructors                                                                                                     //
+	//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+	/// <summary>Creates a new instance of this class.</summary>
+	/// <param name="position">Position in the statement.</param>
+	protected _SqlExpression(int position)
+	{
+		Position = position;
+	}
+
+
+
+	//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+	// internal properties                                                                                              //
+	//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+	/// <summary>Gets the position in the statement.</summary>
+	internal int Position
+	{
+		get;
+	}
+
+
+
+	//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+	// internal methods                                                                                                 //
+	//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+	/// <summary>Gets the column references of this expression and its children.</summary>
+	/// <returns>Returns the references.</returns>
+	internal virtual IEnumerable<_Column> GetColumns()
+	{
+		return [];
+	}
+
+
+
+	//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+	// [class] _Column                                                                                                  //
+	//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+	/// <summary>This class represents a column reference.</summary>
+	internal sealed class _Column: _SqlExpression
+	{
+		//////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+		// constructors                                                                                                 //
+		//////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+		/// <summary>Creates a new instance of this class.</summary>
+		/// <param name="qualifier">Qualifier (table or alias), if any.</param>
+		/// <param name="name">Column name.</param>
+		/// <param name="position">Position in the statement.</param>
+		public _Column(string? qualifier, string name, int position): base(position)
+		{
+			Qualifier = qualifier;
+			Name = name;
+		}
+
+
+		//////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+		// internal properties                                                                                          //
+		//////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+		/// <summary>Gets the qualifier, if any.</summary>
+		internal string? Qualifier
+		{
+			get;
+		}
+
+
+		/// <summary>Gets the column name.</summary>
+		internal string Name
+		{
+			get;
+		}
+
+
+		/// <summary>Gets or sets the resolved column.</summary>
+		internal SharepointColumn? Resolved
+		{
+			get; set;
+		}
+
+
+		//////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+		// [override] _SqlExpression                                                                                    //
+		//////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+		/// <inheritdoc/>
+		internal override IEnumerable<_Column> GetColumns()
+		{
+			return [this];
+		}
+	}
+
+
+
+	//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+	// [class] _Literal                                                                                                 //
+	//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+	/// <summary>This class represents a literal.</summary>
+	internal sealed class _Literal: _SqlExpression
+	{
+		//////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+		// constructors                                                                                                 //
+		//////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+		/// <summary>Creates a new instance of this class.</summary>
+		/// <param name="value">Value (string, decimal, double, bool or NULL).</param>
+		/// <param name="position">Position in the statement.</param>
+		public _Literal(object? value, int position): base(position)
+		{
+			Value = value;
+		}
+
+
+		//////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+		// internal properties                                                                                          //
+		//////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+		/// <summary>Gets the value.</summary>
+		internal object? Value
+		{
+			get;
+		}
+	}
+
+
+
+	//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+	// [class] _Parameter                                                                                               //
+	//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+	/// <summary>This class represents a parameter.</summary>
+	internal sealed class _Parameter: _SqlExpression
+	{
+		//////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+		// constructors                                                                                                 //
+		//////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+		/// <summary>Creates a new instance of this class.</summary>
+		/// <param name="name">Name without prefix.</param>
+		/// <param name="position">Position in the statement.</param>
+		public _Parameter(string name, int position): base(position)
+		{
+			Name = name;
+		}
+
+
+		//////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+		// internal properties                                                                                          //
+		//////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+		/// <summary>Gets the name without prefix.</summary>
+		internal string Name
+		{
+			get;
+		}
+	}
+
+
+
+	//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+	// [class] _Binary                                                                                                  //
+	//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+	/// <summary>This class represents a binary operation: <c>AND</c>, <c>OR</c> or a comparison (<c>=</c>, <c>&lt;&gt;</c>,
+	///          <c>&lt;</c>, <c>&gt;</c>, <c>&lt;=</c>, <c>&gt;=</c>).</summary>
+	internal sealed class _Binary: _SqlExpression
+	{
+		//////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+		// constructors                                                                                                 //
+		//////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+		/// <summary>Creates a new instance of this class.</summary>
+		/// <param name="op">Operator (upper case; <c>!=</c> is stored as <c>&lt;&gt;</c>).</param>
+		/// <param name="left">Left operand.</param>
+		/// <param name="right">Right operand.</param>
+		/// <param name="position">Position in the statement.</param>
+		public _Binary(string op, _SqlExpression left, _SqlExpression right, int position): base(position)
+		{
+			Operator = op;
+			Left = left;
+			Right = right;
+		}
+
+
+		//////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+		// internal properties                                                                                          //
+		//////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+		/// <summary>Gets the operator.</summary>
+		internal string Operator
+		{
+			get;
+		}
+
+
+		/// <summary>Gets the left operand.</summary>
+		internal _SqlExpression Left
+		{
+			get;
+		}
+
+
+		/// <summary>Gets the right operand.</summary>
+		internal _SqlExpression Right
+		{
+			get;
+		}
+
+
+		//////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+		// [override] _SqlExpression                                                                                    //
+		//////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+		/// <inheritdoc/>
+		internal override IEnumerable<_Column> GetColumns()
+		{
+			return Left.GetColumns().Concat(Right.GetColumns());
+		}
+	}
+
+
+
+	//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+	// [class] _Not                                                                                                     //
+	//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+	/// <summary>This class represents a negation.</summary>
+	internal sealed class _Not: _SqlExpression
+	{
+		//////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+		// constructors                                                                                                 //
+		//////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+		/// <summary>Creates a new instance of this class.</summary>
+		/// <param name="operand">Operand.</param>
+		/// <param name="position">Position in the statement.</param>
+		public _Not(_SqlExpression operand, int position): base(position)
+		{
+			Operand = operand;
+		}
+
+
+		//////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+		// internal properties                                                                                          //
+		//////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+		/// <summary>Gets the operand.</summary>
+		internal _SqlExpression Operand
+		{
+			get;
+		}
+
+
+		//////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+		// [override] _SqlExpression                                                                                    //
+		//////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+		/// <inheritdoc/>
+		internal override IEnumerable<_Column> GetColumns()
+		{
+			return Operand.GetColumns();
+		}
+	}
+
+
+
+	//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+	// [class] _Predicate                                                                                               //
+	//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+	/// <summary>This class represents <c>IS [NOT] NULL</c>, <c>[NOT] LIKE</c>, <c>[NOT] IN</c> and <c>[NOT] BETWEEN</c>.</summary>
+	internal sealed class _Predicate: _SqlExpression
+	{
+		//////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+		// constructors                                                                                                 //
+		//////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+		/// <summary>Creates a new instance of this class.</summary>
+		/// <param name="kind">Kind: <c>NULL</c>, <c>LIKE</c>, <c>IN</c> or <c>BETWEEN</c>.</param>
+		/// <param name="operand">Tested operand.</param>
+		/// <param name="arguments">Arguments (pattern, list or bounds).</param>
+		/// <param name="negated">Determines if the predicate is negated.</param>
+		/// <param name="position">Position in the statement.</param>
+		public _Predicate(string kind, _SqlExpression operand, IReadOnlyList<_SqlExpression> arguments, bool negated, int position): base(position)
+		{
+			Kind = kind;
+			Operand = operand;
+			Arguments = arguments;
+			Negated = negated;
+		}
+
+
+		//////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+		// internal properties                                                                                          //
+		//////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+		/// <summary>Gets the kind.</summary>
+		internal string Kind
+		{
+			get;
+		}
+
+
+		/// <summary>Gets the tested operand.</summary>
+		internal _SqlExpression Operand
+		{
+			get;
+		}
+
+
+		/// <summary>Gets the arguments.</summary>
+		internal IReadOnlyList<_SqlExpression> Arguments
+		{
+			get;
+		}
+
+
+		/// <summary>Gets if the predicate is negated.</summary>
+		internal bool Negated
+		{
+			get;
+		}
+
+
+		//////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+		// [override] _SqlExpression                                                                                    //
+		//////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+		/// <inheritdoc/>
+		internal override IEnumerable<_Column> GetColumns()
+		{
+			return Operand.GetColumns().Concat(Arguments.SelectMany(m => m.GetColumns()));
+		}
+	}
+}
